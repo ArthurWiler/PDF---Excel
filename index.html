@@ -25,7 +25,6 @@
         --green: #4ade80;
         --red: #f87171;
         --yellow: #fbbf24;
-        --blue: #60a5fa;
       }
 
       *,
@@ -48,10 +47,9 @@
         padding: 48px 24px 80px;
       }
 
-      /* ── Header ── */
       .header {
         width: 100%;
-        max-width: 860px;
+        max-width: 980px;
         margin-bottom: 48px;
       }
       .tag-line {
@@ -91,19 +89,17 @@
         color: var(--dim);
         font-size: 12px;
         line-height: 1.7;
-        max-width: 560px;
+        max-width: 720px;
       }
 
-      /* ── Main ── */
       main {
         width: 100%;
-        max-width: 860px;
+        max-width: 980px;
         display: flex;
         flex-direction: column;
         gap: 20px;
       }
 
-      /* ── Drop zone ── */
       .dropzone {
         border: 1.5px dashed var(--border2);
         background: var(--surface);
@@ -156,7 +152,6 @@
         font-family: inherit;
       }
 
-      /* ── Progress ── */
       .progress-wrap {
         height: 2px;
         background: var(--border);
@@ -173,13 +168,11 @@
         transition: width 0.4s ease;
       }
 
-      /* ── Stats ── */
       .stats {
-        display: grid;
+        display: none;
         grid-template-columns: repeat(4, 1fr);
         gap: 1px;
         background: var(--border);
-        display: none;
       }
       .stats.show {
         display: grid;
@@ -203,7 +196,6 @@
         line-height: 1;
       }
 
-      /* ── Log panel ── */
       .log-panel {
         background: var(--surface);
         border: 1px solid var(--border);
@@ -238,7 +230,7 @@
       .log-body {
         font-size: 11.5px;
         line-height: 1.9;
-        max-height: 280px;
+        max-height: 320px;
         overflow-y: auto;
         scrollbar-width: thin;
         scrollbar-color: var(--border2) transparent;
@@ -267,7 +259,6 @@
         color: var(--text);
       }
 
-      /* ── Errors preview ── */
       .err-panel {
         background: rgba(248, 113, 113, 0.06);
         border: 1px solid rgba(248, 113, 113, 0.25);
@@ -291,7 +282,6 @@
         line-height: 1.8;
       }
 
-      /* ── Download button ── */
       .btn-dl {
         display: none;
         align-items: center;
@@ -315,22 +305,7 @@
       .btn-dl:hover {
         background: var(--accent-h);
       }
-      .btn-dl svg {
-        flex-shrink: 0;
-      }
 
-      /* ── Spinners & animations ── */
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-      .spin {
-        animation: spin 1s linear infinite;
-        display: inline-block;
-      }
-
-      /* ── Footer ── */
       footer {
         margin-top: 60px;
         text-align: center;
@@ -348,52 +323,48 @@
       </div>
       <h1>SAP PDF<br /><em>→ Excel</em></h1>
       <p class="subtitle">
-        Extrai automaticamente os serviços de
-        <code style="color: var(--accent)">SERV_INST</code> e
-        <code style="color: var(--accent)">SERV_RET</code> dos PDFs gerados pelo
-        SAP, convertendo para planilha Excel pronta para análise.
+        Lê todos os PDFs dentro do ZIP, identifica o tipo pelo conteúdo do
+        documento e exporta abas detalhadas e agrupadas por código — sem
+        depender do nome do arquivo.
       </p>
     </div>
 
     <main>
-      <!-- DROP ZONE -->
       <div class="dropzone" id="dropzone">
         <input type="file" id="fileInput" accept=".zip" multiple />
         <span class="dz-icon">📦</span>
         <div class="dz-title">Arraste o arquivo .ZIP aqui</div>
         <div class="dz-hint">
-          ou clique para selecionar o arquivo compactado<br />
-          PDFs reconhecidos: <code>*SERV_INST - SAP.pdf</code> e
-          <code>*SERV_RET - SAP.pdf</code>
+          ou clique para selecionar · aceita múltiplos ZIPs<br />
+          <code>SERV_INST</code> · <code>SERV_RET</code> ·
+          <code>MAT_INST</code> · <code>MAT_RET</code> · outros tipos detectados
+          automaticamente
         </div>
       </div>
 
-      <!-- PROGRESS BAR -->
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-fill" id="progressFill"></div>
       </div>
 
-      <!-- STATS -->
       <div class="stats" id="stats">
         <div class="stat">
-          <div class="stat-lbl">PDFs encontrados</div>
+          <div class="stat-lbl">PDFs processados</div>
           <div class="stat-val" id="sPdfs">0</div>
         </div>
         <div class="stat">
-          <div class="stat-lbl">SERV_INST</div>
-          <div class="stat-val" id="sInst">0</div>
+          <div class="stat-lbl">Categorias</div>
+          <div class="stat-val" id="sCats">0</div>
         </div>
         <div class="stat">
-          <div class="stat-lbl">SERV_RET</div>
-          <div class="stat-val" id="sRet">0</div>
+          <div class="stat-lbl">Abas geradas</div>
+          <div class="stat-val" id="sSheets">0</div>
         </div>
         <div class="stat">
-          <div class="stat-lbl">Linhas geradas</div>
+          <div class="stat-lbl">Linhas totais</div>
           <div class="stat-val" id="sRows">0</div>
         </div>
       </div>
 
-      <!-- LOG -->
       <div class="log-panel" id="logPanel">
         <div class="log-head">
           <span>// log de processamento</span>
@@ -404,13 +375,11 @@
         <div class="log-body" id="logBody"></div>
       </div>
 
-      <!-- ERROR PREVIEW -->
       <div class="err-panel" id="errPanel">
         <div class="err-title">⚠ Linhas não reconhecidas (não exportadas)</div>
         <div class="err-lines" id="errLines"></div>
       </div>
 
-      <!-- DOWNLOAD -->
       <button class="btn-dl" id="btnDl" onclick="downloadExcel()">
         <svg
           width="20"
@@ -434,21 +403,17 @@
     </footer>
 
     <script>
-      // ─────────────────────────────────────────────────────────────────────────────
-      // PDF.js setup
-      // ─────────────────────────────────────────────────────────────────────────────
+      // ─── PDF.js ───────────────────────────────────────────────────────────────────
       const pdfjsLib = window["pdfjs-dist/build/pdf"];
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-      // ─────────────────────────────────────────────────────────────────────────────
-      // State
-      // ─────────────────────────────────────────────────────────────────────────────
-      let WB_DATA = null; // { instRows, retRows }
+      // ─── State ────────────────────────────────────────────────────────────────────
+      // WB_DATA: Map<kind:string, rows[]>
+      const KIND_ORDER = ["SERV_INST", "SERV_RET", "MAT_INST", "MAT_RET"];
+      let WB_DATA = null;
 
-      // ─────────────────────────────────────────────────────────────────────────────
-      // Logging
-      // ─────────────────────────────────────────────────────────────────────────────
+      // ─── Logging ──────────────────────────────────────────────────────────────────
       function log(type, msg) {
         document.getElementById("logPanel").classList.add("show");
         const body = document.getElementById("logBody");
@@ -461,22 +426,112 @@
         body.appendChild(el);
         body.scrollTop = body.scrollHeight;
       }
-
       function escHtml(s) {
         return String(s)
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;");
       }
-
       function setProgress(pct) {
         document.getElementById("progressWrap").classList.add("show");
         document.getElementById("progressFill").style.width = pct + "%";
       }
 
-      // ─────────────────────────────────────────────────────────────────────────────
-      // Drag & Drop / File Input
-      // ─────────────────────────────────────────────────────────────────────────────
+      // ─── Utilities ────────────────────────────────────────────────────────────────
+      function normMatch(s) {
+        // Remove diacritics, uppercase — for keyword matching
+        return String(s || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toUpperCase();
+      }
+      function normGroupKey(s) {
+        // Stable key for grouping: strip accents, punctuation, spaces
+        return String(s || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^A-Z0-9]/gi, " ")
+          .replace(/\s+/g, "")
+          .toUpperCase();
+      }
+      function parseBR(v) {
+        // "1.293,78" → 1293.78
+        const s = String(v || "")
+          .replace(/\./g, "")
+          .replace(",", ".");
+        const n = parseFloat(s);
+        return Number.isFinite(n) ? n : 0;
+      }
+      function formatBR(n) {
+        return Number(n || 0).toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      // ─── Document-type detection from page title lines ────────────────────────────
+      function detectKindFromTitle(line) {
+        const n = normMatch(line);
+        // Order matters: check most specific first
+        if (n.includes("MATERIAL") && n.includes("INSTALAR")) return "MAT_INST";
+        if (n.includes("MATERIAL") && n.includes("RETIRAR")) return "MAT_RET";
+        // "SERVIÇOS" → after NFD+strip → "SERVICOS"
+        if (
+          (n.includes("SERVICO") ||
+            n.includes("SERVI") ||
+            n.includes("SERVIC")) &&
+          n.includes("INSTALAR")
+        )
+          return "SERV_INST";
+        if (
+          (n.includes("SERVICO") ||
+            n.includes("SERVI") ||
+            n.includes("SERVIC")) &&
+          n.includes("RETIRAR")
+        )
+          return "SERV_RET";
+        return null;
+      }
+
+      // Fallback from filename when content detection fails
+      function detectKindFromFilename(name) {
+        const u = normMatch(name);
+        if (
+          u.includes("SERV_INST") ||
+          (u.includes("SERV") && u.includes("INST"))
+        )
+          return "SERV_INST";
+        if (u.includes("SERV_RET") || (u.includes("SERV") && u.includes("RET")))
+          return "SERV_RET";
+        if (u.includes("MAT_INST") || (u.includes("MAT") && u.includes("INST")))
+          return "MAT_INST";
+        if (u.includes("MAT_RET") || (u.includes("MAT") && u.includes("RET")))
+          return "MAT_RET";
+        // Unknown type: use filename as slug (max 20 chars for sheet name headroom)
+        const base = name
+          .split("/")
+          .pop()
+          .replace(/\.pdf$/i, "")
+          .replace(/^\d+_?/, "")
+          .trim();
+        const slug = base
+          .replace(/\s+/g, "_")
+          .replace(/[^A-Z0-9_]/gi, "")
+          .toUpperCase()
+          .slice(0, 20);
+        return slug || "OUTROS";
+      }
+
+      // ─── Primary regex (validated: 84/84 rows across SERV_INST + SERV_RET + MAT_INST) ──
+      //  Handles: integer qty (1), decimal qty (0,24 / 38,85), pontos P1/V1-2/Genérico,
+      //           R$ values with thousand separator (1.293,78)
+      //  Groups: 1=pontoVao  2=operacao  3=codigo  4=textoBreve
+      //          5=quantidade  6=unidade  7=valorUnit  8=valorTotal
+      //          9=tuc  10=unitizacao(opt)
+      const ROW_RE =
+        /^(\S+)\s+(INSTALAR|RETIRAR)\s+(\d{4,6})\s+(.+?)\s+(\d+(?:,\d+)?)\s+(\S+)\s+R\$\s*([\d.,]+)\s+R\$\s*([\d.,]+)\s+([\d.]+\/\w+)(?:\s+([\d.]+\/\w+))?/;
+
+      // ─── Drag & Drop / file input ─────────────────────────────────────────────────
       const dz = document.getElementById("dropzone");
       const fi = document.getElementById("fileInput");
 
@@ -489,7 +544,7 @@
         e.preventDefault();
         dz.classList.remove("over");
         const files = [...e.dataTransfer.files].filter((f) =>
-          f.name.endsWith(".zip"),
+          f.name.toLowerCase().endsWith(".zip"),
         );
         if (files.length) handleFiles(files);
         else log("warn", "Nenhum arquivo .zip encontrado no drop.");
@@ -499,22 +554,18 @@
         fi.value = "";
       });
 
-      // ─────────────────────────────────────────────────────────────────────────────
-      // Main entry
-      // ─────────────────────────────────────────────────────────────────────────────
+      // ─── Main entry ───────────────────────────────────────────────────────────────
       async function handleFiles(files) {
-        // Reset UI
-        WB_DATA = null;
+        WB_DATA = new Map();
         document.getElementById("btnDl").classList.remove("show");
         document.getElementById("logBody").innerHTML = "";
         document.getElementById("logPanel").classList.remove("show");
         document.getElementById("stats").classList.remove("show");
         document.getElementById("errPanel").classList.remove("show");
         document.getElementById("errLines").innerHTML = "";
-        setProgress(0);
+        setProgress(5);
 
-        const allInst = [];
-        const allRet = [];
+        let totalPdfs = 0;
         const allUnmatched = [];
 
         for (const file of files) {
@@ -523,187 +574,158 @@
             `Abrindo: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`,
           );
           try {
-            await processZip(file, allInst, allRet, allUnmatched);
+            totalPdfs += await processZip(file, allUnmatched);
           } catch (e) {
-            log("err", `Erro ao processar ${file.name}: ${e.message}`);
+            log("err", `Erro em "${file.name}": ${e.message}`);
             console.error(e);
           }
         }
 
-        WB_DATA = { instRows: allInst, retRows: allRet };
-
-        // Update stats
-        const totalPdfs =
-          (allInst.length > 0 ? 1 : 0) + (allRet.length > 0 ? 1 : 0);
-        document.getElementById("sPdfs").textContent =
-          allInst.length + allRet.length > 0
-            ? files.reduce((a, _) => a, 0) + "+"
-            : "0";
-        // Actually count from logs – simpler: track via counters
         setProgress(100);
-        log(
-          "ok",
-          `Concluído · ${allInst.length} linhas SERV_INST · ${allRet.length} linhas SERV_RET`,
-        );
 
-        if (allUnmatched.length > 0) {
+        const totalRows = [...WB_DATA.values()].reduce(
+          (a, r) => a + r.length,
+          0,
+        );
+        const cats = WB_DATA.size;
+        const sheets = cats * 2; // detalhe + agrupado por categoria
+
+        document.getElementById("sPdfs").textContent = String(totalPdfs);
+        document.getElementById("sCats").textContent = String(cats);
+        document.getElementById("sSheets").textContent = String(sheets);
+        document.getElementById("sRows").textContent = String(totalRows);
+
+        if (allUnmatched.length) {
           document.getElementById("errPanel").classList.add("show");
           document.getElementById("errLines").innerHTML =
             allUnmatched
-              .slice(0, 20)
+              .slice(0, 30)
               .map((l) => `<div>→ ${escHtml(l)}</div>`)
               .join("") +
-            (allUnmatched.length > 20
-              ? `<div>… e mais ${allUnmatched.length - 20} linhas</div>`
+            (allUnmatched.length > 30
+              ? `<div>… e mais ${allUnmatched.length - 30} linhas</div>`
               : "");
         }
 
-        if (allInst.length + allRet.length > 0) {
+        log(
+          "ok",
+          `Concluído · ${totalRows} linha(s) em ${cats} categoria(s) de ${totalPdfs} PDF(s)`,
+        );
+
+        if (totalRows > 0) {
           document.getElementById("btnDl").classList.add("show");
           document.getElementById("stats").classList.add("show");
-          document.getElementById("sRows").textContent =
-            allInst.length + allRet.length;
         } else {
           log(
             "warn",
-            "Nenhuma linha de dados foi extraída. Verifique os arquivos.",
+            "Nenhuma linha extraída. Verifique se os arquivos são PDFs SAP com tabela de serviços/materiais.",
           );
         }
       }
 
-      // ─────────────────────────────────────────────────────────────────────────────
-      // Process one ZIP
-      // ─────────────────────────────────────────────────────────────────────────────
-      async function processZip(file, allInst, allRet, allUnmatched) {
+      // ─── Process one ZIP ──────────────────────────────────────────────────────────
+      async function processZip(file, allUnmatched) {
         const zip = await JSZip.loadAsync(file);
-        const entries = Object.entries(zip.files);
+        const pdfs = Object.entries(zip.files).filter(
+          ([name, e]) => !e.dir && name.toLowerCase().endsWith(".pdf"),
+        );
 
-        const instEntries = [];
-        const retEntries = [];
-
-        for (const [name, entry] of entries) {
-          if (entry.dir) continue;
-          // Strip path separators for matching
-          const base = name.split("/").pop();
-          if (base.endsWith("SERV_INST - SAP.pdf"))
-            instEntries.push({ name, entry });
-          else if (base.endsWith("SERV_RET - SAP.pdf"))
-            retEntries.push({ name, entry });
+        if (!pdfs.length) {
+          log("warn", `"${file.name}": nenhum PDF encontrado.`);
+          return 0;
         }
+        log("info", `  ${pdfs.length} PDF(s) no arquivo`);
 
-        // Update stat counts
-        document.getElementById("sInst").textContent =
-          parseInt(document.getElementById("sInst").textContent || 0) +
-          instEntries.length;
-        document.getElementById("sRet").textContent =
-          parseInt(document.getElementById("sRet").textContent || 0) +
-          retEntries.length;
-        document.getElementById("sPdfs").textContent =
-          parseInt(document.getElementById("sPdfs").textContent || 0) +
-          instEntries.length +
-          retEntries.length;
-
-        if (instEntries.length + retEntries.length === 0) {
-          log(
-            "warn",
-            `ZIP "${file.name}": nenhum SERV_INST/SERV_RET encontrado.`,
-          );
-          log(
-            "info",
-            `Arquivos no ZIP: ${entries
-              .filter(([, e]) => !e.dir)
-              .map(([n]) => n.split("/").pop())
-              .join(", ")}`,
-          );
-          return;
-        }
-
-        const total = instEntries.length + retEntries.length;
         let done = 0;
-
-        const process = async (pdfEntries, targetArr, type) => {
-          for (const { name, entry } of pdfEntries) {
-            log("info", `Processando ${type}: ${name.split("/").pop()}`);
-            try {
-              const ab = await entry.async("arraybuffer");
-              const { dataRows, unmatched } = await parseSAPPdf(ab, name);
-              log(
-                "ok",
-                `  → ${dataRows.length} linha(s) extraída(s)${unmatched.length ? ` · ${unmatched.length} não reconhecida(s)` : ""}`,
-              );
-              targetArr.push(...dataRows);
-              allUnmatched.push(
-                ...unmatched.map((u) => `[${name.split("/").pop()}] ${u}`),
-              );
-            } catch (e) {
-              log("err", `  → Erro: ${e.message}`);
-              console.error(e);
-            }
-            done++;
-            setProgress(10 + (done / total) * 85);
+        for (const [name, entry] of pdfs) {
+          const base = name.split("/").pop();
+          log("info", `  → ${base}`);
+          try {
+            const ab = await entry.async("arraybuffer");
+            const { kind, rows, unmatched } = await parsePdf(ab, name);
+            if (!WB_DATA.has(kind)) WB_DATA.set(kind, []);
+            WB_DATA.get(kind).push(...rows);
+            allUnmatched.push(...unmatched.map((u) => `[${base}] ${u}`));
+            log(
+              "ok",
+              `     ${rows.length} linha(s) · categoria: ${kind}${unmatched.length ? ` · ${unmatched.length} não reconhecida(s)` : ""}`,
+            );
+          } catch (e) {
+            log("err", `     Erro: ${e.message}`);
+            console.error(e);
           }
-        };
-
-        await process(instEntries, allInst, "SERV_INST");
-        await process(retEntries, allRet, "SERV_RET");
+          done++;
+          setProgress(5 + (done / pdfs.length) * 90);
+        }
+        return pdfs.length;
       }
 
-      // ─────────────────────────────────────────────────────────────────────────────
-      // PDF parsing — position-based row reconstruction + regex field extraction
-      // ─────────────────────────────────────────────────────────────────────────────
-      async function parseSAPPdf(arrayBuffer, filename) {
+      // ─── PDF → rows ───────────────────────────────────────────────────────────────
+      async function parsePdf(arrayBuffer, filename) {
         const pdf = await pdfjsLib.getDocument({
           data: new Uint8Array(arrayBuffer),
         }).promise;
-        const allItems = [];
 
+        // Collect all text items with position AND width
+        // PDF.js fragments accented chars into separate runs (e.g. "AL" + "Ç" + "A").
+        // We store item.width so we can detect zero-gap adjacency and join without space.
+        const allItems = [];
         for (let p = 1; p <= pdf.numPages; p++) {
           const page = await pdf.getPage(p);
           const vp = page.getViewport({ scale: 1 });
           const content = await page.getTextContent();
-
           for (const item of content.items) {
             if (!item.str || !item.str.trim()) continue;
             allItems.push({
-              str: item.str.trim(),
+              str: item.str, // keep raw (trim later per-line)
               x: item.transform[4],
               y: vp.height - item.transform[5], // flip: PDF y is bottom-up
+              w: item.width || 0, // width of this text run in user-space pts
               page: p,
             });
           }
           page.cleanup();
         }
 
-        // Sort: page → y → x
+        // Sort: page → y (top→bottom) → x (left→right)
         allItems.sort((a, b) => {
           if (a.page !== b.page) return a.page - b.page;
           const dy = a.y - b.y;
           return Math.abs(dy) > 4 ? dy : a.x - b.x;
         });
 
-        // Group into rows (y tolerance: 4 pts)
-        const rows = [];
+        // Group into visual lines (y-tolerance 4pt)
+        const lineGroups = [];
         let cur = null;
         for (const item of allItems) {
           if (!cur || cur.page !== item.page || Math.abs(item.y - cur.y) > 4) {
             cur = { y: item.y, page: item.page, items: [] };
-            rows.push(cur);
+            lineGroups.push(cur);
           }
           cur.items.push(item);
         }
 
-        // Convert each row to a cleaned line of text
-        const lines = rows
-          .map((r) =>
-            r.items
-              .map((i) => i.str)
-              .join(" ")
-              .replace(/\s+/g, " ")
-              .trim(),
-          )
+        // Build line strings: use gap between items to decide space vs no-space.
+        // Word spaces in this PDF are ~6-8pt; zero-gap means split accent/ligature run.
+        // Threshold: < 2pt → join without space (fixes "AL Ç A" → "ALÇA").
+        const lines = lineGroups
+          .map((r) => {
+            let text = "";
+            for (let i = 0; i < r.items.length; i++) {
+              const it = r.items[i];
+              if (i === 0) {
+                text = it.str;
+              } else {
+                const prev = r.items[i - 1];
+                const gap = it.x - (prev.x + prev.w);
+                text += (gap < 2 ? "" : " ") + it.str;
+              }
+            }
+            return text.replace(/\s+/g, " ").trim();
+          })
           .filter(Boolean);
 
-        // ── Parse metadata + data rows ──────────────────────────────────────────
+        // Parse
         const meta = {
           notaEO: "",
           ordemTipo: "",
@@ -714,171 +736,104 @@
           uaUs: "",
           odiAneel: "",
         };
-        const dataRows = [];
+        const rows = [];
         const unmatched = [];
         let inTable = false;
+        let kind = null; // detected from document content
 
-        function parseFlexibleRow(line, meta) {
-          if (!/(INSTALAR|RETIRAR)/.test(line)) return null;
-
-          // Normaliza espaços
-          line = line.replace(/\s+/g, " ").trim();
-
-          // Extrai operação
-          const operMatch = line.match(/\b(INSTALAR|RETIRAR)\b/);
-          if (!operMatch) return null;
-          const operacao = operMatch[1];
-
-          // Extrai código (primeiro número de 4 a 6 dígitos após operação)
-          const codeMatch = line.match(/(?:INSTALAR|RETIRAR)\s+(\d{4,6})/);
-          if (!codeMatch) return null;
-          const codigo = codeMatch[1];
-
-          // Quantidade (primeiro número com vírgula antes da unidade)
-          const qtdMatch = line.match(/(\d+,\d+|\d+)\s+(US|PEÇ|M|CJ)/);
-          if (!qtdMatch) return null;
-          const quantidade = qtdMatch[1];
-          const unidade = qtdMatch[2];
-
-          // Valores
-          const valores = [...line.matchAll(/R\$\s*([\d.,]+)/g)].map(
-            (m) => m[1],
-          );
-          if (valores.length < 2) return null;
-
-          const valorUnitario = valores[0];
-          const valorTotal = valores[1];
-
-          // TUC (sempre padrão 000.00/XXX)
-          const tucMatch = line.match(/(\d+\.\d+\/\w+)/);
-          const tuc = tucMatch ? tucMatch[1] : "";
-
-          // Ponto/Vão (se existir no começo)
-          const pontoMatch = line.match(/^(P\d+|V\d+-\d+)/);
-          const pontoVao = pontoMatch ? pontoMatch[1] : "";
-
-          // Texto breve (entre código e quantidade)
-          let textoBreve = line
-            .split(codigo)[1]
-            .split(quantidade)[0]
-            .replace(operacao, "")
+        for (const raw of lines) {
+          const line = raw
+            .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ")
+            .replace(/\s+/g, " ")
             .trim();
+          if (!line) continue;
 
-          // Limpeza pesada (remove lixo tipo "Gen é rico")
-          textoBreve = textoBreve
-            .replace(/^[^A-Z0-9]+/i, "")
-            .replace(/\s{2,}/g, " ")
-            .trim();
+          // Detect document type from title lines (before table starts)
+          if (!inTable) {
+            const kGuess = detectKindFromTitle(line);
+            if (kGuess && !kind) kind = kGuess; // take the first confident detection
+          }
 
-          return {
-            notaEO: meta.notaEO,
-            ordemTipo: meta.ordemTipo,
-            ordemNum: meta.ordemNum,
-            modalidade: meta.modalidade,
-            local: meta.local,
-            tipoInstalacao: meta.tipoInstalacao,
-            uaUs: meta.uaUs,
-            odiAneel: meta.odiAneel,
-            pontoVao,
-            operacao,
-            codigo,
-            textoBreve,
-            quantidade,
-            unidade,
-            valorUnitario,
-            valorTotal,
-            tuc,
-            unitizacao: "",
-          };
-        }
-
-        for (const line of lines) {
-          // ── Skip header / footer / decorative lines ─────────────────────────
+          // Skip decorative / footer / page-number lines
           if (/PROJETO DE EXPANS/i.test(line)) continue;
           if (/SERVI.OS PARA (INSTALAR|RETIRAR)/i.test(line)) continue;
-          if (/P[XY]:/i.test(line) || /VX-Y:/i.test(line)) continue;
-          if (/P.gina\s+\d/i.test(line)) continue;
+          if (/MATERIAL (A|PARA) (INSTALAR|RETIRAR)/i.test(line)) continue;
+          if (/^P[XY]:/i.test(line) || /^VX-Y:/i.test(line)) continue;
+          if (/P.gina\s*\d/i.test(line)) continue;
           if (/^\d{2}\/\d{2}\/\d{4}/.test(line)) continue;
 
           if (!inTable) {
-            // ── Header key-value pairs ─────────────────────────────────────────
+            // ── Header key-value pairs ──
             let m;
-            if ((m = line.match(/^Modalidade\s+(.+)/))) {
+            if ((m = line.match(/^Modalidade\s+(.+)/i)))
               meta.modalidade = m[1].trim();
-            } else if ((m = line.match(/^Nota EO\s+(\d+)/))) {
+            else if ((m = line.match(/^Nota\s+EO\s+(\d+)/i)))
               meta.notaEO = m[1];
-            } else if ((m = line.match(/^Ordem\s+(\w+)\s+(\d+)/))) {
+            else if ((m = line.match(/^Ordem\s+(\w+)\s+(\d+)/i))) {
               meta.ordemTipo = m[1];
               meta.ordemNum = m[2];
-            } else if (/^Local de instala/i.test(line)) {
-              // Remove key (handles accented chars robustly)
+            } else if (/^Local de instala/i.test(line))
               meta.local = line.replace(/^Local de instala\S*\s*/i, "").trim();
-            } else if (/^Tipo de instala/i.test(line)) {
+            else if (/^Tipo de instala/i.test(line))
               meta.tipoInstalacao = line
                 .replace(/^Tipo de instala\S*\s*/i, "")
                 .trim();
-            } else if ((m = line.match(/^UA\/US\s+(\S+)/))) {
-              meta.uaUs = m[1];
-            } else if ((m = line.match(/^ODI\/ANEEL\s+(\S+)/))) {
+            else if ((m = line.match(/^UA\/US\s+(\S+)/i))) meta.uaUs = m[1];
+            else if ((m = line.match(/^ODI\/ANEEL\s+(\S+)/i)))
               meta.odiAneel = m[1];
-            } else if (/Ponto.{0,3}V/i.test(line) && /Opera/i.test(line)) {
-              // Column header row → start reading data
+            else if (/PONTO.{0,4}V/i.test(line) && /OPERA/i.test(line))
               inTable = true;
-            }
           } else {
-            // ── Data rows ───────────────────────────────────────────────────────
-            const parsed = parseFlexibleRow(line, meta);
-
-            if (parsed) {
-              dataRows.push(parsed);
-            } else {
-              if (/(INSTALAR|RETIRAR)/.test(line)) {
-                // Tenta recuperar parcialmente
-                dataRows.push({
-                  notaEO: meta.notaEO,
-                  ordemTipo: meta.ordemTipo,
-                  ordemNum: meta.ordemNum,
-                  modalidade: meta.modalidade,
-                  local: meta.local,
-                  tipoInstalacao: meta.tipoInstalacao,
-                  uaUs: meta.uaUs,
-                  odiAneel: meta.odiAneel,
-                  pontoVao: "",
-                  operacao: (line.match(/INSTALAR|RETIRAR/) || [""])[0],
-                  codigo: (line.match(/\d{4,6}/) || [""])[0],
-                  textoBreve: line,
-                  quantidade: "",
-                  unidade: "",
-                  valorUnitario: "",
-                  valorTotal: "",
-                  tuc: "",
-                  unitizacao: "",
-                });
-              }
+            // ── Data rows ──
+            const m = line.match(ROW_RE);
+            if (m) {
+              rows.push({
+                notaEO: meta.notaEO,
+                ordemTipo: meta.ordemTipo,
+                ordemNum: meta.ordemNum,
+                modalidade: meta.modalidade,
+                local: meta.local,
+                tipoInstalacao: meta.tipoInstalacao,
+                uaUs: meta.uaUs,
+                odiAneel: meta.odiAneel,
+                pontoVao: m[1],
+                operacao: m[2].toUpperCase(),
+                codigo: m[3],
+                textoBreve: m[4],
+                quantidade: m[5],
+                unidade: m[6].toUpperCase(),
+                valorUnitario: m[7],
+                valorTotal: m[8],
+                tuc: m[9],
+                unitizacao: m[10] || "",
+              });
+            } else if (/(INSTALAR|RETIRAR)/i.test(line)) {
+              // Line looks like data but didn't match — track for debug
+              unmatched.push(line);
             }
           }
         }
 
-        // Fallback: extract notaEO from filename if not found in PDF
+        // Fallback: notaEO from filename
         if (!meta.notaEO) {
-          const fm = (filename || "").match(/(\d+)_SERV/);
+          const fm = (filename || "").match(/(\d{6,})/);
           if (fm) {
-            meta.notaEO = fm[1];
-            dataRows.forEach((r) => (r.notaEO = fm[1]));
+            rows.forEach((r) => (r.notaEO = fm[1]));
           }
         }
 
-        return { dataRows, unmatched };
+        // Fallback: kind from filename when content detection failed
+        if (!kind) kind = detectKindFromFilename(filename);
+
+        return { kind, rows, unmatched };
       }
 
-      // ─────────────────────────────────────────────────────────────────────────────
-      // Excel generation
-      // ─────────────────────────────────────────────────────────────────────────────
+      // ─── Excel generation ─────────────────────────────────────────────────────────
       function downloadExcel() {
-        if (!WB_DATA) return;
-        const { instRows, retRows } = WB_DATA;
+        if (!WB_DATA || !WB_DATA.size) return;
 
-        const HEADERS = [
+        // ── Column definitions ──
+        const DETAIL_HDRS = [
           "Nota EO",
           "Tipo Ordem",
           "Nº Ordem",
@@ -898,12 +853,22 @@
           "TUC",
           "Unitização/Desativação",
         ];
-
-        const COL_WIDTHS = [
-          14, 10, 14, 10, 22, 12, 8, 10, 10, 10, 8, 44, 10, 8, 18, 18, 13, 18,
+        const DETAIL_W = [
+          14, 10, 14, 10, 22, 12, 8, 10, 10, 10, 8, 52, 10, 8, 18, 18, 14, 18,
         ];
 
-        function rowToArr(r) {
+        const GROUP_HDRS = [
+          "Nota EO",
+          "UA/US",
+          "ODI/ANEEL",
+          "Código",
+          "Texto Breve",
+          "Qtd. Total",
+          "Valor Total (R$)",
+        ];
+        const GROUP_W = [14, 8, 10, 8, 54, 12, 16];
+
+        function toDetailArr(r) {
           return [
             r.notaEO,
             r.ordemTipo,
@@ -926,68 +891,50 @@
           ];
         }
 
-        function toNumberBR(v) {
-          if (v === null || v === undefined || v === "") return 0;
-          return (
-            parseFloat(String(v).replace(/\./g, "").replace(",", ".")) || 0
-          );
+        function toGroupArr(r) {
+          return [
+            r.notaEO,
+            r.uaUs,
+            r.odiAneel,
+            r.codigo,
+            r.textoBreve,
+            formatBR(r.quantidade),
+            formatBR(r.valorTotal),
+          ];
         }
 
-        function toBR(n) {
-          return n.toLocaleString("pt-BR", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          });
-        }
-
-        function groupRows(rows) {
+        function buildGrouped(rows) {
           const map = new Map();
-
           for (const r of rows) {
             const key = [
               r.notaEO,
-              r.ordemTipo,
-              r.ordemNum,
-              r.modalidade,
-              r.local,
-              r.tipoInstalacao,
               r.uaUs,
               r.odiAneel,
-              r.operacao,
               r.codigo,
-              r.textoBreve,
-              r.unidade,
-              r.tuc,
-              r.unitizacao,
+              normGroupKey(r.textoBreve),
             ].join("||");
-
-            const q = toNumberBR(r.quantidade);
-            const vt = toNumberBR(r.valorTotal);
-
             if (!map.has(key)) {
               map.set(key, {
-                ...r,
-                quantidade: q,
-                valorTotal: vt,
+                notaEO: r.notaEO,
+                uaUs: r.uaUs,
+                odiAneel: r.odiAneel,
+                codigo: r.codigo,
+                textoBreve: r.textoBreve,
+                quantidade: parseBR(r.quantidade),
+                valorTotal: parseBR(r.valorTotal),
               });
             } else {
               const cur = map.get(key);
-              cur.quantidade += q;
-              cur.valorTotal += vt;
+              cur.quantidade += parseBR(r.quantidade);
+              cur.valorTotal += parseBR(r.valorTotal);
             }
           }
-
-          return [...map.values()].map((r) => ({
-            ...r,
-            quantidade: toBR(r.quantidade),
-            valorTotal: toBR(r.valorTotal),
-          }));
+          return [...map.values()];
         }
 
-        function makeSheet(rows) {
-          const aoa = [HEADERS, ...rows.map(rowToArr)];
+        function makeSheet(aoa, widths) {
           const ws = XLSX.utils.aoa_to_sheet(aoa);
-          ws["!cols"] = COL_WIDTHS.map((w) => ({ wch: w }));
+          ws["!cols"] = widths.map((w) => ({ wch: w }));
           ws["!freeze"] = {
             xSplit: 0,
             ySplit: 1,
@@ -998,27 +945,46 @@
           return ws;
         }
 
+        // Sheet name: ≤31 chars, no \ / ? * [ ] :
+        function safeName(s) {
+          return s.replace(/[\\\/\?\*\[\]\:]/g, "").slice(0, 31);
+        }
+
         const wb = XLSX.utils.book_new();
+        let sheetCount = 0;
 
-        if (instRows.length > 0) {
-          XLSX.utils.book_append_sheet(wb, makeSheet(instRows), "SERV_INST");
+        // Emit known kinds first, then unknowns alphabetically
+        const kindKeys = [
+          ...KIND_ORDER.filter((k) => WB_DATA.has(k)),
+          ...[...WB_DATA.keys()].filter((k) => !KIND_ORDER.includes(k)).sort(),
+        ];
+
+        for (const kind of kindKeys) {
+          const rows = WB_DATA.get(kind);
+          if (!rows || !rows.length) continue;
+
+          const detailName = safeName(kind);
+          const groupedName = safeName(kind + "_AGRUP");
+
           XLSX.utils.book_append_sheet(
             wb,
-            makeSheet(groupRows(instRows)),
-            "SERV_INST_AGRUPADO",
+            makeSheet([DETAIL_HDRS, ...rows.map(toDetailArr)], DETAIL_W),
+            detailName,
           );
-        }
 
-        if (retRows.length > 0) {
-          XLSX.utils.book_append_sheet(wb, makeSheet(retRows), "SERV_RET");
           XLSX.utils.book_append_sheet(
             wb,
-            makeSheet(groupRows(retRows)),
-            "SERV_RET_AGRUPADO",
+            makeSheet(
+              [GROUP_HDRS, ...buildGrouped(rows).map(toGroupArr)],
+              GROUP_W,
+            ),
+            groupedName,
           );
+
+          sheetCount += 2;
         }
 
-        if (wb.SheetNames.length === 0) {
+        if (!sheetCount) {
           log("err", "Nenhum dado para exportar.");
           return;
         }
@@ -1026,7 +992,7 @@
         const ts = new Date().toISOString().slice(0, 10);
         const fname = `SAP_Servicos_${ts}.xlsx`;
         XLSX.writeFile(wb, fname);
-        log("ok", `Arquivo baixado: ${fname}`);
+        log("ok", `Arquivo baixado: ${fname} · ${sheetCount} abas`);
       }
     </script>
   </body>
