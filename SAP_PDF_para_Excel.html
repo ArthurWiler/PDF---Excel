@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SAP PDF → Excel · CEMIG</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+      :root {
+        --bg: #0c0c0c;
+        --surface: #131313;
+        --surface2: #1b1b1b;
+        --border: #252525;
+        --border2: #333;
+        --accent: #e87722;
+        --accent-h: #ff9640;
+        --text: #e8e6e0;
+        --dim: #777;
+        --green: #4ade80;
+        --red: #f87171;
+        --yellow: #fbbf24;
+        --blue: #60a5fa;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "JetBrains Mono", "Courier New", monospace;
+        font-size: 13px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 48px 24px 80px;
+      }
+
+      /* ── Header ── */
+      .header {
+        width: 100%;
+        max-width: 860px;
+        margin-bottom: 48px;
+      }
+      .tag-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .badge {
+        background: var(--accent);
+        color: #000;
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 800;
+        font-size: 11px;
+        letter-spacing: 3px;
+        padding: 3px 9px;
+        text-transform: uppercase;
+      }
+      .tag-line span {
+        color: var(--dim);
+        font-size: 11px;
+        letter-spacing: 1px;
+      }
+      h1 {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 800;
+        font-size: 52px;
+        line-height: 0.95;
+        letter-spacing: -1px;
+        margin-bottom: 12px;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--accent);
+      }
+      .subtitle {
+        color: var(--dim);
+        font-size: 12px;
+        line-height: 1.7;
+        max-width: 560px;
+      }
+
+      /* ── Main ── */
+      main {
+        width: 100%;
+        max-width: 860px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      /* ── Drop zone ── */
+      .dropzone {
+        border: 1.5px dashed var(--border2);
+        background: var(--surface);
+        padding: 56px 40px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+        position: relative;
+        user-select: none;
+      }
+      .dropzone:hover,
+      .dropzone.over {
+        border-color: var(--accent);
+        background: rgba(232, 119, 34, 0.05);
+      }
+      .dropzone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+      .dz-icon {
+        font-size: 38px;
+        margin-bottom: 18px;
+        display: block;
+        transition: transform 0.2s;
+      }
+      .dropzone:hover .dz-icon {
+        transform: scale(1.1);
+      }
+      .dz-title {
+        font-family: "Barlow Condensed", sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: var(--text);
+        margin-bottom: 8px;
+      }
+      .dz-hint {
+        color: var(--dim);
+        font-size: 11px;
+        line-height: 1.8;
+      }
+      .dz-hint code {
+        color: var(--accent);
+        font-family: inherit;
+      }
+
+      /* ── Progress ── */
+      .progress-wrap {
+        height: 2px;
+        background: var(--border);
+        overflow: hidden;
+        display: none;
+      }
+      .progress-wrap.show {
+        display: block;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--accent);
+        width: 0%;
+        transition: width 0.4s ease;
+      }
+
+      /* ── Stats ── */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--border);
+        display: none;
+      }
+      .stats.show {
+        display: grid;
+      }
+      .stat {
+        background: var(--surface2);
+        padding: 18px 20px;
+      }
+      .stat-lbl {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 6px;
+      }
+      .stat-val {
+        font-family: "Barlow Condensed", sans-serif;
+        font-size: 36px;
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1;
+      }
+
+      /* ── Log panel ── */
+      .log-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        padding: 16px 20px;
+        display: none;
+      }
+      .log-panel.show {
+        display: block;
+      }
+      .log-head {
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .log-head button {
+        background: none;
+        border: none;
+        color: var(--dim);
+        font-size: 10px;
+        cursor: pointer;
+        font-family: inherit;
+        letter-spacing: 1px;
+      }
+      .log-head button:hover {
+        color: var(--text);
+      }
+      .log-body {
+        font-size: 11.5px;
+        line-height: 1.9;
+        max-height: 280px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border2) transparent;
+      }
+      .entry {
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+      }
+      .entry .ts {
+        color: var(--dim);
+        flex-shrink: 0;
+        width: 52px;
+        text-align: right;
+      }
+      .entry.ok .msg {
+        color: var(--green);
+      }
+      .entry.err .msg {
+        color: var(--red);
+      }
+      .entry.warn .msg {
+        color: var(--yellow);
+      }
+      .entry.info .msg {
+        color: var(--text);
+      }
+
+      /* ── Errors preview ── */
+      .err-panel {
+        background: rgba(248, 113, 113, 0.06);
+        border: 1px solid rgba(248, 113, 113, 0.25);
+        padding: 16px 20px;
+        display: none;
+      }
+      .err-panel.show {
+        display: block;
+      }
+      .err-panel .err-title {
+        color: var(--red);
+        font-family: "Barlow Condensed", sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+      }
+      .err-panel .err-lines {
+        font-size: 11px;
+        color: #f8a0a0;
+        line-height: 1.8;
+      }
+
+      /* ── Download button ── */
+      .btn-dl {
+        display: none;
+        align-items: center;
+        gap: 12px;
+        background: var(--accent);
+        color: #000;
+        border: none;
+        padding: 18px 36px;
+        font-family: "Barlow Condensed", sans-serif;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.15s;
+        align-self: flex-start;
+      }
+      .btn-dl.show {
+        display: flex;
+      }
+      .btn-dl:hover {
+        background: var(--accent-h);
+      }
+      .btn-dl svg {
+        flex-shrink: 0;
+      }
+
+      /* ── Spinners & animations ── */
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .spin {
+        animation: spin 1s linear infinite;
+        display: inline-block;
+      }
+
+      /* ── Footer ── */
+      footer {
+        margin-top: 60px;
+        text-align: center;
+        color: var(--dim);
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="tag-line">
+        <span class="badge">CEMIG</span>
+        <span>· Ferramenta de Automação SAP</span>
+      </div>
+      <h1>SAP PDF<br /><em>→ Excel</em></h1>
+      <p class="subtitle">
+        Extrai automaticamente os serviços de
+        <code style="color: var(--accent)">SERV_INST</code> e
+        <code style="color: var(--accent)">SERV_RET</code> dos PDFs gerados pelo
+        SAP, convertendo para planilha Excel pronta para análise.
+      </p>
+    </div>
+
+    <main>
+      <!-- DROP ZONE -->
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept=".zip" multiple />
+        <span class="dz-icon">📦</span>
+        <div class="dz-title">Arraste o arquivo .ZIP aqui</div>
+        <div class="dz-hint">
+          ou clique para selecionar o arquivo compactado<br />
+          PDFs reconhecidos: <code>*SERV_INST - SAP.pdf</code> e
+          <code>*SERV_RET - SAP.pdf</code>
+        </div>
+      </div>
+
+      <!-- PROGRESS BAR -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <!-- STATS -->
+      <div class="stats" id="stats">
+        <div class="stat">
+          <div class="stat-lbl">PDFs encontrados</div>
+          <div class="stat-val" id="sPdfs">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-lbl">SERV_INST</div>
+          <div class="stat-val" id="sInst">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-lbl">SERV_RET</div>
+          <div class="stat-val" id="sRet">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-lbl">Linhas geradas</div>
+          <div class="stat-val" id="sRows">0</div>
+        </div>
+      </div>
+
+      <!-- LOG -->
+      <div class="log-panel" id="logPanel">
+        <div class="log-head">
+          <span>// log de processamento</span>
+          <button onclick="document.getElementById('logBody').innerHTML = ''">
+            limpar
+          </button>
+        </div>
+        <div class="log-body" id="logBody"></div>
+      </div>
+
+      <!-- ERROR PREVIEW -->
+      <div class="err-panel" id="errPanel">
+        <div class="err-title">⚠ Linhas não reconhecidas (não exportadas)</div>
+        <div class="err-lines" id="errLines"></div>
+      </div>
+
+      <!-- DOWNLOAD -->
+      <button class="btn-dl" id="btnDl" onclick="downloadExcel()">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        Baixar Excel
+      </button>
+    </main>
+
+    <footer>
+      Uso interno CEMIG · Processa apenas arquivos locais — nenhum dado é
+      enviado para servidores
+    </footer>
+
+    <script>
+      // ─────────────────────────────────────────────────────────────────────────────
+      // PDF.js setup
+      // ─────────────────────────────────────────────────────────────────────────────
+      const pdfjsLib = window["pdfjs-dist/build/pdf"];
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // State
+      // ─────────────────────────────────────────────────────────────────────────────
+      let WB_DATA = null; // { instRows, retRows }
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // Logging
+      // ─────────────────────────────────────────────────────────────────────────────
+      function log(type, msg) {
+        document.getElementById("logPanel").classList.add("show");
+        const body = document.getElementById("logBody");
+        const d = new Date();
+        const ts = `${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+        const icons = { ok: "✓", err: "✗", info: "·", warn: "!" };
+        const el = document.createElement("div");
+        el.className = `entry ${type}`;
+        el.innerHTML = `<span class="ts">[${ts}]</span><span class="msg">${icons[type] || "·"} ${escHtml(msg)}</span>`;
+        body.appendChild(el);
+        body.scrollTop = body.scrollHeight;
+      }
+
+      function escHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function setProgress(pct) {
+        document.getElementById("progressWrap").classList.add("show");
+        document.getElementById("progressFill").style.width = pct + "%";
+      }
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // Drag & Drop / File Input
+      // ─────────────────────────────────────────────────────────────────────────────
+      const dz = document.getElementById("dropzone");
+      const fi = document.getElementById("fileInput");
+
+      dz.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dz.classList.add("over");
+      });
+      dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("over");
+        const files = [...e.dataTransfer.files].filter((f) =>
+          f.name.endsWith(".zip"),
+        );
+        if (files.length) handleFiles(files);
+        else log("warn", "Nenhum arquivo .zip encontrado no drop.");
+      });
+      fi.addEventListener("change", (e) => {
+        if (e.target.files.length) handleFiles([...e.target.files]);
+        fi.value = "";
+      });
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // Main entry
+      // ─────────────────────────────────────────────────────────────────────────────
+      async function handleFiles(files) {
+        // Reset UI
+        WB_DATA = null;
+        document.getElementById("btnDl").classList.remove("show");
+        document.getElementById("logBody").innerHTML = "";
+        document.getElementById("logPanel").classList.remove("show");
+        document.getElementById("stats").classList.remove("show");
+        document.getElementById("errPanel").classList.remove("show");
+        document.getElementById("errLines").innerHTML = "";
+        setProgress(0);
+
+        const allInst = [];
+        const allRet = [];
+        const allUnmatched = [];
+
+        for (const file of files) {
+          log(
+            "info",
+            `Abrindo: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`,
+          );
+          try {
+            await processZip(file, allInst, allRet, allUnmatched);
+          } catch (e) {
+            log("err", `Erro ao processar ${file.name}: ${e.message}`);
+            console.error(e);
+          }
+        }
+
+        WB_DATA = { instRows: allInst, retRows: allRet };
+
+        // Update stats
+        const totalPdfs =
+          (allInst.length > 0 ? 1 : 0) + (allRet.length > 0 ? 1 : 0);
+        document.getElementById("sPdfs").textContent =
+          allInst.length + allRet.length > 0
+            ? files.reduce((a, _) => a, 0) + "+"
+            : "0";
+        // Actually count from logs – simpler: track via counters
+        setProgress(100);
+        log(
+          "ok",
+          `Concluído · ${allInst.length} linhas SERV_INST · ${allRet.length} linhas SERV_RET`,
+        );
+
+        if (allUnmatched.length > 0) {
+          document.getElementById("errPanel").classList.add("show");
+          document.getElementById("errLines").innerHTML =
+            allUnmatched
+              .slice(0, 20)
+              .map((l) => `<div>→ ${escHtml(l)}</div>`)
+              .join("") +
+            (allUnmatched.length > 20
+              ? `<div>… e mais ${allUnmatched.length - 20} linhas</div>`
+              : "");
+        }
+
+        if (allInst.length + allRet.length > 0) {
+          document.getElementById("btnDl").classList.add("show");
+          document.getElementById("stats").classList.add("show");
+          document.getElementById("sRows").textContent =
+            allInst.length + allRet.length;
+        } else {
+          log(
+            "warn",
+            "Nenhuma linha de dados foi extraída. Verifique os arquivos.",
+          );
+        }
+      }
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // Process one ZIP
+      // ─────────────────────────────────────────────────────────────────────────────
+      async function processZip(file, allInst, allRet, allUnmatched) {
+        const zip = await JSZip.loadAsync(file);
+        const entries = Object.entries(zip.files);
+
+        const instEntries = [];
+        const retEntries = [];
+
+        for (const [name, entry] of entries) {
+          if (entry.dir) continue;
+          // Strip path separators for matching
+          const base = name.split("/").pop();
+          if (base.endsWith("SERV_INST - SAP.pdf"))
+            instEntries.push({ name, entry });
+          else if (base.endsWith("SERV_RET - SAP.pdf"))
+            retEntries.push({ name, entry });
+        }
+
+        // Update stat counts
+        document.getElementById("sInst").textContent =
+          parseInt(document.getElementById("sInst").textContent || 0) +
+          instEntries.length;
+        document.getElementById("sRet").textContent =
+          parseInt(document.getElementById("sRet").textContent || 0) +
+          retEntries.length;
+        document.getElementById("sPdfs").textContent =
+          parseInt(document.getElementById("sPdfs").textContent || 0) +
+          instEntries.length +
+          retEntries.length;
+
+        if (instEntries.length + retEntries.length === 0) {
+          log(
+            "warn",
+            `ZIP "${file.name}": nenhum SERV_INST/SERV_RET encontrado.`,
+          );
+          log(
+            "info",
+            `Arquivos no ZIP: ${entries
+              .filter(([, e]) => !e.dir)
+              .map(([n]) => n.split("/").pop())
+              .join(", ")}`,
+          );
+          return;
+        }
+
+        const total = instEntries.length + retEntries.length;
+        let done = 0;
+
+        const process = async (pdfEntries, targetArr, type) => {
+          for (const { name, entry } of pdfEntries) {
+            log("info", `Processando ${type}: ${name.split("/").pop()}`);
+            try {
+              const ab = await entry.async("arraybuffer");
+              const { dataRows, unmatched } = await parseSAPPdf(ab, name);
+              log(
+                "ok",
+                `  → ${dataRows.length} linha(s) extraída(s)${unmatched.length ? ` · ${unmatched.length} não reconhecida(s)` : ""}`,
+              );
+              targetArr.push(...dataRows);
+              allUnmatched.push(
+                ...unmatched.map((u) => `[${name.split("/").pop()}] ${u}`),
+              );
+            } catch (e) {
+              log("err", `  → Erro: ${e.message}`);
+              console.error(e);
+            }
+            done++;
+            setProgress(10 + (done / total) * 85);
+          }
+        };
+
+        await process(instEntries, allInst, "SERV_INST");
+        await process(retEntries, allRet, "SERV_RET");
+      }
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // PDF parsing — position-based row reconstruction + regex field extraction
+      // ─────────────────────────────────────────────────────────────────────────────
+      async function parseSAPPdf(arrayBuffer, filename) {
+        const pdf = await pdfjsLib.getDocument({
+          data: new Uint8Array(arrayBuffer),
+        }).promise;
+        const allItems = [];
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const vp = page.getViewport({ scale: 1 });
+          const content = await page.getTextContent();
+
+          for (const item of content.items) {
+            if (!item.str || !item.str.trim()) continue;
+            allItems.push({
+              str: item.str.trim(),
+              x: item.transform[4],
+              y: vp.height - item.transform[5], // flip: PDF y is bottom-up
+              page: p,
+            });
+          }
+          page.cleanup();
+        }
+
+        // Sort: page → y → x
+        allItems.sort((a, b) => {
+          if (a.page !== b.page) return a.page - b.page;
+          const dy = a.y - b.y;
+          return Math.abs(dy) > 4 ? dy : a.x - b.x;
+        });
+
+        // Group into rows (y tolerance: 4 pts)
+        const rows = [];
+        let cur = null;
+        for (const item of allItems) {
+          if (!cur || cur.page !== item.page || Math.abs(item.y - cur.y) > 4) {
+            cur = { y: item.y, page: item.page, items: [] };
+            rows.push(cur);
+          }
+          cur.items.push(item);
+        }
+
+        // Convert each row to a cleaned line of text
+        const lines = rows
+          .map((r) =>
+            r.items
+              .map((i) => i.str)
+              .join(" ")
+              .replace(/\s+/g, " ")
+              .trim(),
+          )
+          .filter(Boolean);
+
+        // ── Parse metadata + data rows ──────────────────────────────────────────
+        const meta = {
+          notaEO: "",
+          ordemTipo: "",
+          ordemNum: "",
+          modalidade: "",
+          local: "",
+          tipoInstalacao: "",
+          uaUs: "",
+          odiAneel: "",
+        };
+        const dataRows = [];
+        const unmatched = [];
+        let inTable = false;
+
+        function parseFlexibleRow(line, meta) {
+          if (!/(INSTALAR|RETIRAR)/.test(line)) return null;
+
+          // Normaliza espaços
+          line = line.replace(/\s+/g, " ").trim();
+
+          // Extrai operação
+          const operMatch = line.match(/\b(INSTALAR|RETIRAR)\b/);
+          if (!operMatch) return null;
+          const operacao = operMatch[1];
+
+          // Extrai código (primeiro número de 4 a 6 dígitos após operação)
+          const codeMatch = line.match(/(?:INSTALAR|RETIRAR)\s+(\d{4,6})/);
+          if (!codeMatch) return null;
+          const codigo = codeMatch[1];
+
+          // Quantidade (primeiro número com vírgula antes da unidade)
+          const qtdMatch = line.match(/(\d+,\d+|\d+)\s+(US|PEÇ|M|CJ)/);
+          if (!qtdMatch) return null;
+          const quantidade = qtdMatch[1];
+          const unidade = qtdMatch[2];
+
+          // Valores
+          const valores = [...line.matchAll(/R\$\s*([\d.,]+)/g)].map(
+            (m) => m[1],
+          );
+          if (valores.length < 2) return null;
+
+          const valorUnitario = valores[0];
+          const valorTotal = valores[1];
+
+          // TUC (sempre padrão 000.00/XXX)
+          const tucMatch = line.match(/(\d+\.\d+\/\w+)/);
+          const tuc = tucMatch ? tucMatch[1] : "";
+
+          // Ponto/Vão (se existir no começo)
+          const pontoMatch = line.match(/^(P\d+|V\d+-\d+)/);
+          const pontoVao = pontoMatch ? pontoMatch[1] : "";
+
+          // Texto breve (entre código e quantidade)
+          let textoBreve = line
+            .split(codigo)[1]
+            .split(quantidade)[0]
+            .replace(operacao, "")
+            .trim();
+
+          // Limpeza pesada (remove lixo tipo "Gen é rico")
+          textoBreve = textoBreve
+            .replace(/^[^A-Z0-9]+/i, "")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+
+          return {
+            notaEO: meta.notaEO,
+            ordemTipo: meta.ordemTipo,
+            ordemNum: meta.ordemNum,
+            modalidade: meta.modalidade,
+            local: meta.local,
+            tipoInstalacao: meta.tipoInstalacao,
+            uaUs: meta.uaUs,
+            odiAneel: meta.odiAneel,
+            pontoVao,
+            operacao,
+            codigo,
+            textoBreve,
+            quantidade,
+            unidade,
+            valorUnitario,
+            valorTotal,
+            tuc,
+            unitizacao: "",
+          };
+        }
+
+        for (const line of lines) {
+          // ── Skip header / footer / decorative lines ─────────────────────────
+          if (/PROJETO DE EXPANS/i.test(line)) continue;
+          if (/SERVI.OS PARA (INSTALAR|RETIRAR)/i.test(line)) continue;
+          if (/P[XY]:/i.test(line) || /VX-Y:/i.test(line)) continue;
+          if (/P.gina\s+\d/i.test(line)) continue;
+          if (/^\d{2}\/\d{2}\/\d{4}/.test(line)) continue;
+
+          if (!inTable) {
+            // ── Header key-value pairs ─────────────────────────────────────────
+            let m;
+            if ((m = line.match(/^Modalidade\s+(.+)/))) {
+              meta.modalidade = m[1].trim();
+            } else if ((m = line.match(/^Nota EO\s+(\d+)/))) {
+              meta.notaEO = m[1];
+            } else if ((m = line.match(/^Ordem\s+(\w+)\s+(\d+)/))) {
+              meta.ordemTipo = m[1];
+              meta.ordemNum = m[2];
+            } else if (/^Local de instala/i.test(line)) {
+              // Remove key (handles accented chars robustly)
+              meta.local = line.replace(/^Local de instala\S*\s*/i, "").trim();
+            } else if (/^Tipo de instala/i.test(line)) {
+              meta.tipoInstalacao = line
+                .replace(/^Tipo de instala\S*\s*/i, "")
+                .trim();
+            } else if ((m = line.match(/^UA\/US\s+(\S+)/))) {
+              meta.uaUs = m[1];
+            } else if ((m = line.match(/^ODI\/ANEEL\s+(\S+)/))) {
+              meta.odiAneel = m[1];
+            } else if (/Ponto.{0,3}V/i.test(line) && /Opera/i.test(line)) {
+              // Column header row → start reading data
+              inTable = true;
+            }
+          } else {
+            // ── Data rows ───────────────────────────────────────────────────────
+            const parsed = parseFlexibleRow(line, meta);
+
+            if (parsed) {
+              dataRows.push(parsed);
+            } else {
+              if (/(INSTALAR|RETIRAR)/.test(line)) {
+                // Tenta recuperar parcialmente
+                dataRows.push({
+                  notaEO: meta.notaEO,
+                  ordemTipo: meta.ordemTipo,
+                  ordemNum: meta.ordemNum,
+                  modalidade: meta.modalidade,
+                  local: meta.local,
+                  tipoInstalacao: meta.tipoInstalacao,
+                  uaUs: meta.uaUs,
+                  odiAneel: meta.odiAneel,
+                  pontoVao: "",
+                  operacao: (line.match(/INSTALAR|RETIRAR/) || [""])[0],
+                  codigo: (line.match(/\d{4,6}/) || [""])[0],
+                  textoBreve: line,
+                  quantidade: "",
+                  unidade: "",
+                  valorUnitario: "",
+                  valorTotal: "",
+                  tuc: "",
+                  unitizacao: "",
+                });
+              }
+            }
+          }
+        }
+
+        // Fallback: extract notaEO from filename if not found in PDF
+        if (!meta.notaEO) {
+          const fm = (filename || "").match(/(\d+)_SERV/);
+          if (fm) {
+            meta.notaEO = fm[1];
+            dataRows.forEach((r) => (r.notaEO = fm[1]));
+          }
+        }
+
+        return { dataRows, unmatched };
+      }
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // Excel generation
+      // ─────────────────────────────────────────────────────────────────────────────
+      function downloadExcel() {
+        if (!WB_DATA) return;
+        const { instRows, retRows } = WB_DATA;
+
+        const HEADERS = [
+          "Nota EO",
+          "Tipo Ordem",
+          "Nº Ordem",
+          "Modalidade",
+          "Local de Instalação",
+          "Tipo Instalação",
+          "UA/US",
+          "ODI/ANEEL",
+          "Ponto/Vão",
+          "Operação",
+          "Código",
+          "Texto Breve",
+          "Quantidade",
+          "Unidade",
+          "Valor Unitário (R$)",
+          "Valor Total (R$)",
+          "TUC",
+          "Unitização/Desativação",
+        ];
+
+        const COL_WIDTHS = [
+          14, 10, 14, 10, 22, 12, 8, 10, 10, 10, 8, 44, 10, 8, 18, 18, 13, 18,
+        ];
+
+        function rowToArr(r) {
+          return [
+            r.notaEO,
+            r.ordemTipo,
+            r.ordemNum,
+            r.modalidade,
+            r.local,
+            r.tipoInstalacao,
+            r.uaUs,
+            r.odiAneel,
+            r.pontoVao,
+            r.operacao,
+            r.codigo,
+            r.textoBreve,
+            r.quantidade,
+            r.unidade,
+            r.valorUnitario,
+            r.valorTotal,
+            r.tuc,
+            r.unitizacao,
+          ];
+        }
+
+        function toNumberBR(v) {
+          if (v === null || v === undefined || v === "") return 0;
+          return (
+            parseFloat(String(v).replace(/\./g, "").replace(",", ".")) || 0
+          );
+        }
+
+        function toBR(n) {
+          return n.toLocaleString("pt-BR", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+        }
+
+        function groupRows(rows) {
+          const map = new Map();
+
+          for (const r of rows) {
+            const key = [
+              r.notaEO,
+              r.ordemTipo,
+              r.ordemNum,
+              r.modalidade,
+              r.local,
+              r.tipoInstalacao,
+              r.uaUs,
+              r.odiAneel,
+              r.operacao,
+              r.codigo,
+              r.textoBreve,
+              r.unidade,
+              r.tuc,
+              r.unitizacao,
+            ].join("||");
+
+            const q = toNumberBR(r.quantidade);
+            const vt = toNumberBR(r.valorTotal);
+
+            if (!map.has(key)) {
+              map.set(key, {
+                ...r,
+                quantidade: q,
+                valorTotal: vt,
+              });
+            } else {
+              const cur = map.get(key);
+              cur.quantidade += q;
+              cur.valorTotal += vt;
+            }
+          }
+
+          return [...map.values()].map((r) => ({
+            ...r,
+            quantidade: toBR(r.quantidade),
+            valorTotal: toBR(r.valorTotal),
+          }));
+        }
+
+        function makeSheet(rows) {
+          const aoa = [HEADERS, ...rows.map(rowToArr)];
+          const ws = XLSX.utils.aoa_to_sheet(aoa);
+          ws["!cols"] = COL_WIDTHS.map((w) => ({ wch: w }));
+          ws["!freeze"] = {
+            xSplit: 0,
+            ySplit: 1,
+            topLeftCell: "A2",
+            activePane: "bottomLeft",
+            state: "frozen",
+          };
+          return ws;
+        }
+
+        const wb = XLSX.utils.book_new();
+
+        if (instRows.length > 0) {
+          XLSX.utils.book_append_sheet(wb, makeSheet(instRows), "SERV_INST");
+          XLSX.utils.book_append_sheet(
+            wb,
+            makeSheet(groupRows(instRows)),
+            "SERV_INST_AGRUPADO",
+          );
+        }
+
+        if (retRows.length > 0) {
+          XLSX.utils.book_append_sheet(wb, makeSheet(retRows), "SERV_RET");
+          XLSX.utils.book_append_sheet(
+            wb,
+            makeSheet(groupRows(retRows)),
+            "SERV_RET_AGRUPADO",
+          );
+        }
+
+        if (wb.SheetNames.length === 0) {
+          log("err", "Nenhum dado para exportar.");
+          return;
+        }
+
+        const ts = new Date().toISOString().slice(0, 10);
+        const fname = `SAP_Servicos_${ts}.xlsx`;
+        XLSX.writeFile(wb, fname);
+        log("ok", `Arquivo baixado: ${fname}`);
+      }
+    </script>
+  </body>
+</html>
